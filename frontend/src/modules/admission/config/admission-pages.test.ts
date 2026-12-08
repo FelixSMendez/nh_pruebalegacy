@@ -90,12 +90,14 @@ describe("admissionPages", () => {
     expect(health).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ name: "enGestacion" }),
-        expect.objectContaining({ name: "tiempoGestacionSemanas" }),
         expect.objectContaining({
           name: "tiposDiscapacidad",
           type: "checkboxGroup",
         }),
       ]),
+    );
+    expect(health?.map((field) => field.name)).not.toContain(
+      "tiempoGestacionSemanas",
     );
     expect(
       references

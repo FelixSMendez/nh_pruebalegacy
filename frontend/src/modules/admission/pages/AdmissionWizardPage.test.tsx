@@ -231,6 +231,62 @@ describe("AdmissionWizardPage", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("bloquea un teléfono incompleto y conserva el cero inicial al corregirlo", async () => {
+    apiMocks.getAdmission.mockResolvedValue(
+      admission([
+        {
+          seccion: "identificacion",
+          contenido: {
+            sexoDeclarado: "F",
+            nacionalidadDeclarada: "Guatemalteca",
+          },
+        },
+      ]),
+    );
+    renderWizard();
+    const phone = await screen.findByLabelText("Teléfono de casa");
+    fireEvent.change(phone, { target: { value: "0123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+    expect(
+      await screen.findByText("El teléfono debe contener exactamente 8 dígitos."),
+    ).toBeVisible();
+    expect(apiMocks.saveAdmissionPage).not.toHaveBeenCalled();
+    fireEvent.change(phone, { target: { value: "0a1234567" } });
+    expect(phone).toHaveValue("01234567");
+  });
+
+  it("guarda a la persona agresora sin número cuando no hay documento disponible", async () => {
+    apiMocks.getAdmission.mockResolvedValue(
+      admission(
+        ["identificacion", "residencia", "datos-generales", "salud"].map(
+          (seccion) => ({ seccion, contenido: { observaciones: "Verificado" } }),
+        ),
+      ),
+    );
+    renderWizard();
+    const type = await screen.findByLabelText("Tipo de documento");
+    fireEvent.change(type, { target: { value: "DPI_CUI" } });
+    fireEvent.change(screen.getByLabelText("Número de documento"), {
+      target: { value: "0000000000001" },
+    });
+    fireEvent.change(type, { target: { value: "SIN_DOCUMENTO" } });
+    expect(
+      screen.queryByRole("textbox", { name: "Número de documento" }),
+    ).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Relación o parentesco/), {
+      target: { value: "Ex conviviente" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+
+    await waitFor(() => expect(apiMocks.saveAdmissionPage).toHaveBeenCalled());
+    expect(
+      apiMocks.saveAdmissionPage.mock.calls[0][2].secciones.agresores,
+    ).toEqual({
+      tipoDocumento: "SIN_DOCUMENTO",
+      relacionParentesco: "Ex conviviente",
+    });
+  });
+
   it("impide combinar Ninguna con una discapacidad declarada", async () => {
     apiMocks.getAdmission.mockResolvedValue(
       admission([

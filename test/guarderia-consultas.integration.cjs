@@ -155,17 +155,15 @@ test("El adaptador Guardería no intercepta formularios de otras áreas", async(
   }
 });
 test("La vista React guarda en el mismo PostgreSQL mediante HTTP real", {timeout:90000}, async()=>{
-  const {spawn}=require("node:child_process");
+  const { ejecutarVitestIntegracion } = require("./ejecutar-vitest-integracion.cjs");
   const result=await new Promise((resolve,reject)=>{
-    const child=spawn(process.env.ComSpec || "cmd.exe",["/d","/s","/c","pnpm --dir frontend exec vitest run src/modules/guarderia/guarderia.live.test.tsx --config vite.config.ts"],{
-      env:{...process.env,GUARDERIA_LIVE_API:url+"/api/v1",VITE_API_BASE_URL:url+"/api/v1"},windowsHide:true,
-    });
+    const child=ejecutarVitestIntegracion("src/modules/guarderia/guarderia.live.test.tsx", {...process.env,GUARDERIA_LIVE_API:url+"/api/v1",VITE_API_BASE_URL:url+"/api/v1"});
     let output="";child.stdout.on("data",chunk=>output+=chunk);child.stderr.on("data",chunk=>output+=chunk);
     child.on("error",reject);child.on("close",code=>resolve({code,output}));
   });
   require("node:fs").writeFileSync("test-results/guarderia-react-http.log",result.output);
   assert.equal(result.code,0,result.output);
-  const rows=await data.query("SELECT d.numero_ficha FROM new_horizons.ficha_guarderia d JOIN new_horizons.formulario_area f ON f.id=d.formulario_id WHERE f.nino_id=101 AND d.numero_ficha=$1",["Ensayo React y PostgreSQL"]);
+  const rows=await data.query("SELECT d.numero_ficha FROM new_horizons.ficha_guarderia d JOIN new_horizons.formulario_area f ON f.id=d.formulario_id WHERE f.nino_id=101 AND d.numero_ficha=$1",["Ensayo React y PostgreSQL actualizado"]);
   assert.equal(rows.length,1);
 });
 

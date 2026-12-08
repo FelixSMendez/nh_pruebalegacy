@@ -24,6 +24,41 @@ import { FichaInicialRepository } from "./repositories/ficha-inicial.repository"
 import { prepararCamposOtros } from "./normalizacion-otros";
 import { validarCamposReporteriaPagina } from "./validacion-reporteria";
 
+const TELEFONOS_POR_SECCION = {
+  residencia: [
+    "telefonoCasa",
+    "telefonoCelular",
+    "telefonoPersonaEnlace",
+    "celularPersonaEnlace",
+  ],
+  "datos-generales": ["telefonoTrabajoOEstudio"],
+  agresores: ["telefono"],
+} as const;
+
+function validarTelefonos(secciones: Record<string, Record<string, unknown>>) {
+  const errores = Object.entries(TELEFONOS_POR_SECCION).flatMap(
+    ([seccion, campos]) =>
+      campos.flatMap((campo) => {
+        const valor = secciones[seccion]?.[campo];
+        if (valor == null || valor === "") return [];
+        if (typeof valor === "string" && /^\d{8}$/.test(valor)) return [];
+        return [
+          {
+            campo: `${seccion}.${campo}`,
+            mensaje: "El teléfono debe contener exactamente 8 dígitos.",
+          },
+        ];
+      }),
+  );
+  if (errores.length)
+    throw new ErrorPublicoException(
+      400,
+      "DATOS_INVALIDOS",
+      "Revisa los teléfonos señalados antes de continuar.",
+      errores,
+    );
+}
+
 @Injectable()
 export class FichaInicialService {
   constructor(
@@ -106,6 +141,7 @@ export class FichaInicialService {
         message: "La sección no pertenece a la ficha inicial.",
         allowed: SECCIONES_FICHA,
       });
+    validarTelefonos({ [seccion]: entrada.contenido });
     const resultado = await this.repository.guardarSeccion(
       id,
       seccion,
@@ -197,6 +233,7 @@ export class FichaInicialService {
         invalidSections: invalidas,
       });
 
+    validarTelefonos(entrada.secciones);
     const erroresReporteria = validarCamposReporteriaPagina(
       pagina,
       entrada.secciones,

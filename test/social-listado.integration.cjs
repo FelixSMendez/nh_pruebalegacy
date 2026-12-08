@@ -309,7 +309,7 @@ test("Social PDF: exige ficha confirmada y conserva contenido y versiones",async
  const invalid=await upload({},"100",Buffer.from("No es PDF"));assert.ok(invalid.status>=400&&invalid.status<500);
 });
 test("Social React: creación y confirmación por HTTP real",{timeout:90000},async()=>{
- const {spawn}=require("node:child_process");const result=await new Promise((resolve,reject)=>{
- const child=spawn(process.env.ComSpec||"cmd.exe",["/d","/s","/c","pnpm --dir frontend exec vitest run src/modules/social/social.live.test.tsx --config vite.config.ts"],{env:{...process.env,SOCIAL_LIVE_API:url+"/api/v1",VITE_API_BASE_URL:url+"/api/v1"},windowsHide:true});let output="";child.stdout.on("data",d=>output+=d);child.stderr.on("data",d=>output+=d);child.on("error",reject);child.on("close",code=>resolve({code,output}));
+ const { ejecutarVitestIntegracion } = require("./ejecutar-vitest-integracion.cjs");const result=await new Promise((resolve,reject)=>{
+ const child=ejecutarVitestIntegracion("src/modules/social/social.live.test.tsx", {...process.env,SOCIAL_LIVE_API:url+"/api/v1",VITE_API_BASE_URL:url+"/api/v1"});let output="";child.stdout.on("data",d=>output+=d);child.stderr.on("data",d=>output+=d);child.on("error",reject);child.on("close",code=>resolve({code,output}));
  });require("node:fs").mkdirSync("test-results/qa",{recursive:true});require("node:fs").writeFileSync("test-results/qa/social-react-http.log",result.output);assert.equal(result.code,0,result.output);
 });

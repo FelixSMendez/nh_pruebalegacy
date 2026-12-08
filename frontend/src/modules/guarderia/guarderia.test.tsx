@@ -150,22 +150,22 @@ describe("Guardería: vistas propias", () => {
     const discardButton = await screen.findByRole("button", {
       name: "Descartar borrador",
     });
-    expect(screen.getByText("GUARDERÍA · 20")).toBeVisible();
+    expect(screen.getByRole("cell", { name: "GUARDERIA" })).toBeVisible();
     expect(
-      screen.getByRole("link", { name: "Ficha del área" }),
-    ).toHaveAttribute("href", "/beneficiarias/100/guarderia");
+      screen.getByRole("link", { name: "Volver al expediente" }),
+    ).toHaveAttribute("href", "/beneficiarias/100");
     expect(
       screen.queryByRole("link", { name: "Ficha social" }),
     ).not.toBeInTheDocument();
     await userEvent.click(discardButton);
     expect(
-      screen.getByRole("button", { name: "Confirmar descarte" }),
+      screen.getByRole("button", { name: "Descartar definitivamente" }),
     ).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Motivo del descarte"), {
       target: { value: "Duplicado sintético" },
     });
     await userEvent.click(
-      screen.getByRole("button", { name: "Confirmar descarte" }),
+      screen.getByRole("button", { name: "Descartar definitivamente" }),
     );
     await waitFor(() =>
       expect(discard).toHaveBeenCalledWith("20", 3, "Duplicado sintético"),
@@ -194,11 +194,10 @@ describe("Guardería: vistas propias", () => {
     const create = vi.spyOn(guarderiaApi, "create").mockResolvedValue(draft);
     mount("/beneficiarias/100/guarderia/nueva?ninoId=101");
     const date = await screen.findByLabelText("Fecha de atención");
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "Guardar borrador" }),
-      ).toBeEnabled(),
-    );
+    await waitFor(() => expect(date).toBeEnabled());
+    expect(
+      screen.getByRole("button", { name: "Guardar borrador" }),
+    ).toBeDisabled();
     fireEvent.change(date, { target: { value: "2026-11-13T10:00" } });
     fireEvent.change(screen.getByLabelText("Identificador del profesional"), {
       target: { value: "0067" },
@@ -265,7 +264,9 @@ describe("Guardería: vistas propias", () => {
   it("conserva false al guardar datos de salud", async () => {
     const save = vi.spyOn(guarderiaApi, "save").mockResolvedValue(draft);
     mount();
-    await screen.findByLabelText("Número de ficha");
+    fireEvent.change(await screen.findByLabelText("Número de ficha"), {
+      target: { value: "Ficha de salud" },
+    });
     await userEvent.click(
       screen.getByRole("button", { name: "5 Escolaridad y salud" }),
     );
@@ -292,15 +293,20 @@ describe("Guardería: vistas propias", () => {
       screen.getByRole("button", { name: "5 Escolaridad y salud" }),
     );
     expect(
-      screen.getByRole("button", { name: "Confirmar ficha" }),
-    ).toBeDisabled();
-    await userEvent.click(screen.getByRole("checkbox"));
+      screen.queryByRole("button", { name: "Confirmar definitivamente" }),
+    ).not.toBeInTheDocument();
+    expect(confirm).not.toHaveBeenCalled();
     await userEvent.click(
-      screen.getByRole("button", { name: "Confirmar ficha" }),
+      screen.getByRole("button", { name: "Revisar y confirmar" }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Confirmar definitivamente" }),
     );
     await waitFor(() => expect(confirm).toHaveBeenCalledWith("20", 3));
     expect(
-      await screen.findByText("Registro en modo de consulta."),
+      await screen.findByText(
+        "La información se muestra en modo de solo lectura.",
+      ),
     ).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "Guardar borrador" }),
@@ -350,8 +356,8 @@ it("marca los campos de cabecera inválidos y conserva el texto sin enviar la pe
   fireEvent.change(screen.getByLabelText("Identificador del profesional"), {
     target: { value: "0" },
   });
-  fireEvent.submit(
-    screen.getByRole("button", { name: "Guardar borrador" }).closest("form")!,
+  await userEvent.click(
+    screen.getByRole("button", { name: "Guardar borrador" }),
   );
   await waitFor(() =>
     expect(screen.getByLabelText("Fecha de atención")).toHaveAttribute(

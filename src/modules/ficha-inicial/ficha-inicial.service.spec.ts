@@ -105,6 +105,31 @@ describe("FichaInicialService", () => {
     expect(repository.guardarPagina).not.toHaveBeenCalled();
   });
 
+  it("rechaza teléfonos con longitud o formato incorrectos antes de guardar", async () => {
+    await expect(
+      service.guardarPagina("1", "residencia", {
+        secciones: {
+          residencia: {
+            telefonoCasa: "1234567",
+            telefonoCelular: "50212345678",
+            telefonoPersonaEnlace: "12-45678",
+            celularPersonaEnlace: "01234567",
+          },
+        },
+        versionFicha: 1,
+        motivo: "Prueba de teléfonos",
+      }),
+    ).rejects.toMatchObject({
+      codigo: "DATOS_INVALIDOS",
+      erroresPublicos: [
+        expect.objectContaining({ campo: "residencia.telefonoCasa" }),
+        expect.objectContaining({ campo: "residencia.telefonoCelular" }),
+        expect.objectContaining({ campo: "residencia.telefonoPersonaEnlace" }),
+      ],
+    });
+    expect(repository.guardarPagina).not.toHaveBeenCalled();
+  });
+
   it("conserva únicamente el valor Otra original en el JSON", async () => {
     repository.guardarPagina.mockResolvedValue({
       estado: "ACTUALIZADA",

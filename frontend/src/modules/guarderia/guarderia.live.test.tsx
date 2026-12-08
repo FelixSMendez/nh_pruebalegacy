@@ -44,8 +44,9 @@ it.skipIf(!process.env.GUARDERIA_LIVE_API)(
     const save = await screen.findByRole("button", {
       name: "Guardar borrador",
     });
-    await waitFor(() => expect(save).toBeEnabled(), { timeout: 15000 });
-    fireEvent.change(screen.getByLabelText("Fecha de atención"), {
+    const date = screen.getByLabelText("Fecha de atención");
+    await waitFor(() => expect(date).toBeEnabled(), { timeout: 15000 });
+    fireEvent.change(date, {
       target: { value: "2026-11-13T10:00" },
     });
     fireEvent.change(screen.getByLabelText("Identificador del profesional"), {
@@ -54,6 +55,7 @@ it.skipIf(!process.env.GUARDERIA_LIVE_API)(
     fireEvent.change(screen.getByLabelText("Número de ficha"), {
       target: { value: "Ensayo React y PostgreSQL" },
     });
+    expect(save).toBeEnabled();
     await userEvent.click(save);
     await waitFor(
       () =>
@@ -114,8 +116,8 @@ it.skipIf(!process.env.GUARDERIA_LIVE_API)(
         .getAllByRole("button", { name: "Anterior" })
         .find((button) => !button.hasAttribute("disabled"))!,
     );
-    fireEvent.change(screen.getByLabelText("Identificador del profesional"), {
-      target: { value: "1" },
+    fireEvent.change(screen.getByLabelText("Número de ficha"), {
+      target: { value: "Ensayo React y PostgreSQL actualizado" },
     });
     await userEvent.click(
       screen.getByRole("button", { name: "Guardar borrador" }),
@@ -126,10 +128,13 @@ it.skipIf(!process.env.GUARDERIA_LIVE_API)(
           process.env.GUARDERIA_LIVE_API + "/formularios-area/" + id,
         ).then((r) => r.json());
         expect(actual.data.version).toBeGreaterThan(lista.version);
+        expect(actual.data.detalle.numeroFicha).toBe(
+          "Ensayo React y PostgreSQL actualizado",
+        );
       },
       { timeout: 15000 },
     );
-    await screen.findByText("Cambios guardados.");
+    await screen.findByText("Cambios guardados");
     await userEvent.click(
       screen.getByRole("button", { name: "4 Madre y padre" }),
     );

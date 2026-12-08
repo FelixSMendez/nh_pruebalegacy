@@ -16,6 +16,13 @@ import {
 } from "@/shared/api/catalogs-api";
 import { PageHeader } from "@/shared/components/PageHeader";
 
+const attentionDateFormat = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "America/Guatemala",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
 const schema = z
   .object({
     nombre: z.string().trim().min(2, "Escribe al menos 2 caracteres.").max(60),
@@ -77,6 +84,7 @@ export function StartAdmissionPage() {
   const navigate = useNavigate();
   const [showDuplicateSearch, setShowDuplicateSearch] = useState(false);
   const [duplicateCui, setDuplicateCui] = useState("");
+  const [companionAnswer, setCompanionAnswer] = useState("");
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -92,7 +100,7 @@ export function StartAdmissionPage() {
       departamentoOrigenId: "",
       municipioOrigenId: "",
       lugar: "",
-      fechaEntrevista: "",
+      fechaEntrevista: attentionDateFormat.format(new Date()),
     },
   });
   const countryId = form.watch("paisOrigenId");
@@ -105,6 +113,7 @@ export function StartAdmissionPage() {
   const companionTypesQuery = useQuery({
     queryKey: ["catalogs", "tipos-acompanante"],
     queryFn: ({ signal }) => getCatalog("tipos-acompanante", signal),
+    enabled: companionAnswer === "SI",
   });
   const departmentsQuery = useQuery({
     queryKey: ["catalogs", "departments", countryId],
@@ -287,7 +296,21 @@ export function StartAdmissionPage() {
             <label htmlFor="documentType">
               Tipo de documento <span aria-hidden="true">*</span>
             </label>
-            <select id="documentType" {...form.register("tipoDocumento")}>
+            <select
+              id="documentType"
+              {...form.register("tipoDocumento", {
+                onChange: (event) => {
+                  const next = event.target.value;
+                  if (next !== "DPI_CUI") {
+                    form.resetField("cui");
+                    form.resetField("paisCuiId");
+                  }
+                  if (next !== "PASAPORTE" && next !== "OTRO")
+                    form.resetField("documentoAlternativo");
+                  if (next !== "OTRO") form.resetField("otroTipoDocumento");
+                },
+              })}
+            >
               <option value="DPI_CUI">DPI/CUI</option>
               <option value="PASAPORTE">Pasaporte</option>
               <option value="OTRO">Otro</option>
@@ -369,28 +392,48 @@ export function StartAdmissionPage() {
               </span>
             )}
           </div>
+          {documentType === "DPI_CUI" && (
+            <div className="field">
+              <label htmlFor="cuiCountry">País de emisión del DPI/CUI</label>
+              <select id="cuiCountry" {...form.register("paisCuiId")}>
+                <option value="">Seleccionar país</option>
+                {countriesQuery.data?.data.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.nombre ?? `País ${option.id}`}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <div className="field">
-            <label htmlFor="cuiCountry">País de emisión del DPI/CUI</label>
-            <select id="cuiCountry" {...form.register("paisCuiId")}>
-              <option value="">Seleccionar país</option>
-              {countriesQuery.data?.data.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.nombre ?? `País ${option.id}`}
-                </option>
-              ))}
+            <label htmlFor="companionAnswer">¿Viene acompañada?</label>
+            <select
+              id="companionAnswer"
+              value={companionAnswer}
+              onChange={(event) => {
+                const answer = event.target.value;
+                setCompanionAnswer(answer);
+                if (answer !== "SI") form.resetField("tipoAcompananteId");
+              }}
+            >
+              <option value="">Seleccionar respuesta</option>
+              <option value="SI">Sí</option>
+              <option value="NO">No</option>
             </select>
           </div>
-          <div className="field">
-            <label htmlFor="companionType">Tipo de acompañante</label>
-            <select id="companionType" {...form.register("tipoAcompananteId")}>
-              <option value="">Sin acompañante o pendiente</option>
-              {companionTypesQuery.data?.data.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.nombre ?? `Tipo ${option.id}`}
-                </option>
-              ))}
-            </select>
-          </div>
+          {companionAnswer === "SI" && (
+            <div className="field">
+              <label htmlFor="companionType">Tipo de acompañante</label>
+              <select id="companionType" {...form.register("tipoAcompananteId")}>
+                <option value="">Seleccionar tipo</option>
+                {companionTypesQuery.data?.data.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.nombre ?? `Tipo ${option.id}`}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <div className="field">
             <label htmlFor="originCountry">
               País de origen <span aria-hidden="true">*</span>

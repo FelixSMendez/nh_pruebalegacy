@@ -133,6 +133,19 @@ su historial y respaldar antes de aplicar 024. No se promete disponibilidad
 productiva de permisos/almacenamiento pendientes ni se fusiona automáticamente.
 # Comprobación local de esquema consolidado — 2026-12-08
 
+## Correcciones por módulo en el laboratorio — 2026-12-08
+
+- En `nh_pruebas` faltaban los códigos `BORRADOR` y `CONFIRMADO` de formularios y el estado `Activo` de Albergue. Se agregaron los tres valores existentes en los contratos, en una transacción local y sin duplicar registros. Se verificaron los cinco estados esperados y se comprobó en una copia de la base que la API completa crea una admisión, un borrador Legal y un ingreso de Albergue. También respondieron las consultas de geografía, ficha inicial, perfil, hijos, historial, hoja evolutiva y Medicina. La ruta de reportes rechazó una solicitud sin autenticación.
+- `pnpm run check` aprobó 63 pruebas de backend, 268 web, tipos, inventario y compilación. Las tres pruebas React que el control ordinario omite se ejecutaron con HTTP y PostgreSQL en sus respectivas suites. Un lanzador compartido ejecuta Vitest directamente en Linux y conserva el uso de `cmd.exe` en Windows. Se probó la rama de Linux.
+- Resultados en bases desechables, con la compilación ya terminada para las suites que la requieren: Legal 31/31, Social 30/30, Guardería 31/31, paternidad 9/9, áreas y controles de arquitectura 81/81, usuarios demo 9/9. Las 81 incluyen la integración de Documentos y Albergue.
+- El alcance se limita a los flujos implementados y al ambiente local. Los módulos sin operaciones propias y el tablero administrativo pendiente se detallan en `PLANES_TECNICOS.md`. Las cuentas locales de login conservan el rol de prueba sin permisos.
+
+## Revisión posterior del sistema — 2026-12-08
+
+- `pnpm run check` aprobado: inventario de 23 migraciones, tipos, 63 pruebas de backend, 268 del frontend y compilación de API y web. Tres pruebas web de integración se omiten en la ejecución ordinaria.
+- Las pruebas de Guardería usaban controles anteriores del editor compartido. Se actualizaron sus interacciones para editar antes de guardar, revisar antes de confirmar y comprobar el valor persistido y la versión después de editar. Las 15 pruebas web del módulo y las 31 de integración aprobaron, incluida React con API y PostgreSQL 16 locales. El lanzador React usó una adaptación temporal de shell en Linux.
+- Aprobaron las 54 pruebas de integración de registros de área, Documentos y Albergue en una copia separada con almacenamiento privado de ensayo. En `nh_pruebas` se verificaron de nuevo el inicio y cierre de sesión, la consulta de perfil y la denegación de administración de las dos cuentas sintéticas, además del rechazo de una contraseña incorrecta. El alcance fue local.
+
 ## Ampliación de pruebas y catálogos locales — 2026-12-08
 
 - Acceso local adicional: por autorización explícita del usuario se crearon dos cuentas sintéticas con el rol existente `Legal pruebas`, sin permisos, en `nh_pruebas`. Se comprobó mediante API real el inicio de sesión, consulta del perfil, denegación de administración, cierre de sesión y rechazo de contraseña incorrecta. Las credenciales se guardaron en un archivo privado fuera del repositorio. No se modificaron roles, permisos ni Neon.

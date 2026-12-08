@@ -456,9 +456,9 @@ test("Legal PDF: carga, persistencia, descarga y versiones sin cruzar caso",asyn
 });
 
 test("Legal React: creación, reapertura, edición y confirmación con HTTP real",{timeout:90000},async()=>{
- const {spawn}=require("node:child_process");
+ const { ejecutarVitestIntegracion } = require("./ejecutar-vitest-integracion.cjs");
  const result=await new Promise((resolve,reject)=>{
- const child=spawn(process.env.ComSpec||"cmd.exe",["/d","/s","/c","pnpm --dir frontend exec vitest run src/modules/legal/legal.live.test.tsx --config vite.config.ts"],{env:{...process.env,LEGAL_LIVE_API:baseUrl+"/api/v1",VITE_API_BASE_URL:baseUrl+"/api/v1"},windowsHide:true});
+ const child=ejecutarVitestIntegracion("src/modules/legal/legal.live.test.tsx", {...process.env,LEGAL_LIVE_API:baseUrl+"/api/v1",VITE_API_BASE_URL:baseUrl+"/api/v1"});
  let output="";child.stdout.on("data",d=>output+=d);child.stderr.on("data",d=>output+=d);child.on("error",reject);child.on("close",code=>resolve({code,output}));
  });require("node:fs").mkdirSync("test-results/qa",{recursive:true});require("node:fs").writeFileSync("test-results/qa/legal-react-http.log",result.output);assert.equal(result.code,0,result.output);
 });

@@ -28,7 +28,12 @@ export interface AdmissionField {
   maxLength?: number;
   fullWidth?: boolean;
   collapseWhenHidden?: boolean;
-  showWhen?: { field: string; equals?: string; includes?: string };
+  showWhen?: {
+    field: string;
+    equals?: string;
+    notEquals?: string;
+    includes?: string;
+  };
 }
 
 export interface AdmissionSectionDefinition {
@@ -389,13 +394,6 @@ export const admissionPages: AdmissionPageDefinition[] = [
             ],
           },
           {
-            name: "tiempoGestacionSemanas",
-            label: "Tiempo de gestación (semanas)",
-            type: "number",
-            showWhen: { field: "enGestacion", equals: "GESTACION" },
-            hint: "Registra las semanas de gestación informadas al momento de la atención.",
-          },
-          {
             name: "tiposDiscapacidad",
             label: "Discapacidad",
             type: "checkboxGroup",
@@ -467,6 +465,7 @@ export const admissionPages: AdmissionPageDefinition[] = [
               { value: "DPI_CUI", label: "DPI/CUI" },
               { value: "PASAPORTE", label: "Pasaporte" },
               { value: "OTRO", label: "Otro" },
+              { value: "SIN_DOCUMENTO", label: "Sin documento disponible" },
             ],
           },
           {
@@ -478,6 +477,8 @@ export const admissionPages: AdmissionPageDefinition[] = [
             name: "cuiPasaporte",
             label: "Número de documento",
             maxLength: 20,
+            showWhen: { field: "tipoDocumento", notEquals: "SIN_DOCUMENTO" },
+            collapseWhenHidden: true,
             hint: "Para DPI/CUI se requieren exactamente 13 dígitos.",
           },
           { name: "ocupacion", label: "Ocupación" },

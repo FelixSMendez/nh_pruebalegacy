@@ -70,6 +70,13 @@ decisión.
 
 ## Verificación local
 
+Una base de laboratorio recién restaurada debe tener `BORRADOR`,
+`CONFIRMADO` y `DESCARTADO` en `estado_formulario`, y `Activo` e
+`Inactivo` en `estado_albergue`. El esquema por sí solo no carga esos valores.
+Compruébalos antes de probar creación y confirmación de fichas de área, e
+ingreso y egreso de Albergue. Los estados configurados en `.env.example`
+deben coincidir con los códigos del catálogo.
+
 Con las variables de entorno locales configuradas:
 
 ```bash

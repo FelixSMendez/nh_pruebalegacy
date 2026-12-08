@@ -12,7 +12,9 @@ y registrar la publicación en `HISTORIAL_DOCUMENTAL.md`.
 | Legal | Variante propia integrada sobre el motor común de formularios. | Revisar operaciones simples de persistencia conforme a D-09, sin modificar contratos ni reglas institucionales no confirmadas. |
 | Guardería | Cuenta con módulos propios y estructuras para responsables autorizados y paternidad. | Verificar el estado real de las migraciones 015 y 016 antes de desplegar; no ampliar permisos ni relaciones familiares sin decisión confirmada. |
 | Documentos | El módulo común conserva carga, versión, anulación y asociación por formulario. | Resolver D-03 antes de asumir almacenamiento, enlaces, antivirus o ciclo de vida de producción. |
-| Autenticación y autorización | Sólo hay contexto técnico de desarrollo; no equivale a sesión productiva. | Esperar resolución D-02; no introducir permisos o identidades inferidos. |
+| Autenticación y autorización | Seguridad ofrece inicio de sesión JWT, perfil y revocación. Los ensayos de área usan un contexto técnico local. | Resolver D-02 antes de habilitar la autorización institucional por área y caso. |
+| Administración, Auditoría y Expedientes | Los tres módulos NestJS están registrados sin controladores propios. Ya existen operaciones de usuarios en Seguridad, historial en Beneficiarias y expedientes en Admisión y Beneficiarias. | Verificar esas rutas existentes. Las operaciones nuevas requieren alcance y autorización confirmados. |
+| Reportes | La API permite gestionar etiquetas de valores «Otro». El tablero administrativo completo sigue pendiente. | Resolver los mapeos y criterios de D-14 antes de implementar el consolidado. |
 
 ## Convenciones para reconstrucción o mejora
 

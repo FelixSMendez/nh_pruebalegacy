@@ -62,7 +62,7 @@ export function AdmissionWizardPage() {
   const [childCuiErrors, setChildCuiErrors] = useState<number[]>([]);
   const [childBirthErrors, setChildBirthErrors] = useState<number[]>([]);
   const [childGenderErrors, setChildGenderErrors] = useState<number[]>([]);
-  const [invalidDocumentFields, setInvalidDocumentFields] = useState<string[]>(
+  const [invalidFormatFields, setInvalidFormatFields] = useState<string[]>(
     [],
   );
   const [missingRequiredFields, setMissingRequiredFields] = useState<string[]>(
@@ -270,15 +270,14 @@ export function AdmissionWizardPage() {
     setIncompleteSectionKeys((current) =>
       current.filter((key) => key !== section),
     );
-    setInvalidDocumentFields((current) =>
+    setInvalidFormatFields((current) =>
       current.filter((key) => key !== `${section}.${field}`),
     );
     setMissingRequiredFields((current) =>
       current.filter((key) => key !== `${section}.${field}`),
     );
-    setValues((current) => ({
-      ...current,
-      [section]: {
+    setValues((current) => {
+      const contenido: Record<string, unknown> = {
         ...current[section],
         [field]: normalizedValue,
         ...(section === "residencia" &&
@@ -290,8 +289,17 @@ export function AdmissionWizardPage() {
           field === "departamentoResidenciaId" && {
             municipioResidenciaId: "",
           }),
-      },
-    }));
+      };
+      if (
+        section === "agresores" &&
+        field === "tipoDocumento" &&
+        normalizedValue === "SIN_DOCUMENTO"
+      ) {
+        delete contenido.cuiPasaporte;
+        delete contenido.otroTipoDocumento;
+      }
+      return { ...current, [section]: contenido };
+    });
   }
 
   function toggleFieldOption(
@@ -414,6 +422,8 @@ export function AdmissionWizardPage() {
   ) {
     if (!field.showWhen) return true;
     const controllingValue = values[sectionKey]?.[field.showWhen.field];
+    if (field.showWhen.notEquals !== undefined)
+      return controllingValue !== field.showWhen.notEquals;
     if (field.showWhen.includes)
       return (
         Array.isArray(controllingValue) &&
@@ -491,9 +501,12 @@ export function AdmissionWizardPage() {
       page.key === "familia"
         ? children.flatMap((child, index) => (child.genero ? [] : [index]))
         : [];
-    const invalidDocuments = page.sections.flatMap((section) =>
+    const invalidFormats = page.sections.flatMap((section) =>
       section.fields.flatMap((field) => {
+        if (!fieldIsVisible(section.key, field)) return [];
         const rawValue = String(values[section.key]?.[field.name] ?? "");
+        if (field.type === "tel" && rawValue && !/^\d{8}$/.test(rawValue))
+          return [`${section.key}.${field.name}`];
         const digits = rawValue.replace(/\D/g, "");
         if (field.name === "cuiAcompanante" && rawValue && digits.length !== 13)
           return [`${section.key}.${field.name}`];
@@ -513,7 +526,7 @@ export function AdmissionWizardPage() {
     setChildCuiErrors(invalidChildCuis);
     setChildBirthErrors(invalidChildBirths);
     setChildGenderErrors(invalidChildGenders);
-    setInvalidDocumentFields(invalidDocuments);
+    setInvalidFormatFields(invalidFormats);
     setMissingRequiredFields(missingFields);
     if (
       incomplete.length === 0 &&
@@ -522,7 +535,7 @@ export function AdmissionWizardPage() {
       invalidChildCuis.length === 0 &&
       invalidChildBirths.length === 0 &&
       invalidChildGenders.length === 0 &&
-      invalidDocuments.length === 0
+      invalidFormats.length === 0
     )
       return true;
     setNotice(undefined);
@@ -541,7 +554,7 @@ export function AdmissionWizardPage() {
                   ? `child-birth-${invalidChildBirths[0]}`
                   : invalidChildGenders.length > 0
                     ? `child-gender-${invalidChildGenders[0]}`
-                    : invalidDocuments[0]?.replace(".", "-");
+                    : invalidFormats[0]?.replace(".", "-");
       document.getElementById(targetId)?.focus();
     });
     return false;
@@ -847,9 +860,10 @@ export function AdmissionWizardPage() {
                           type={field.type ?? "text"}
                           inputMode={
                             field.inputMode ??
-                            (section.key === "agresores" &&
-                            field.name === "cuiPasaporte" &&
-                            values.agresores?.tipoDocumento === "DPI_CUI"
+                            (field.type === "tel" ||
+                              (section.key === "agresores" &&
+                                field.name === "cuiPasaporte" &&
+                                values.agresores?.tipoDocumento === "DPI_CUI")
                               ? "numeric"
                               : undefined)
                           }
@@ -865,6 +879,7 @@ export function AdmissionWizardPage() {
                           )}
                           onChange={(event) => {
                             const numeric =
+                              field.type === "tel" ||
                               field.inputMode === "numeric" ||
                               (section.key === "agresores" &&
                                 field.name === "cuiPasaporte" &&
@@ -878,7 +893,7 @@ export function AdmissionWizardPage() {
                             );
                           }}
                           aria-invalid={
-                            invalidDocumentFields.includes(
+                            invalidFormatFields.includes(
                               `${section.key}.${field.name}`,
                             ) ||
                             missingRequiredFields.includes(
@@ -896,11 +911,13 @@ export function AdmissionWizardPage() {
                           Este campo es obligatorio para la reportería.
                         </small>
                       )}
-                      {invalidDocumentFields.includes(
+                      {invalidFormatFields.includes(
                         `${section.key}.${field.name}`,
                       ) && (
                         <small className="field-error">
-                          El DPI/CUI debe contener exactamente 13 dígitos.
+                          {field.type === "tel"
+                            ? "El teléfono debe contener exactamente 8 dígitos."
+                            : "El DPI/CUI debe contener exactamente 13 dígitos."}
                         </small>
                       )}
                     </div>
