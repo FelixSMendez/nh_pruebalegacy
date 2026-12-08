@@ -1,0 +1,38 @@
+# Credenciales y configuración local
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Archivos locales y temporales
+.codex*
+tmp/
+*.tmp
+*.log
+Thumbs.db
+.DS_Store
+~$*
+
+# Dependencias y resultados de compilación
+node_modules/
+.jest-cache/
+.venv/
+venv/
+__pycache__/
+dist/
+build/
+
+test-results/
+
+# Exportaciones y datos privados exclusivos del laboratorio local
+database/export/
+
+# Metadatos de compilación TypeScript
+*.tsbuildinfo
+
+# Respaldo defensivo: el inicializador exige guardar estos secretos fuera de Git.
+credenciales-demo.json
+credenciales-demo.pdf
+usuarios-demo-preparados.json
+confirmacion-*.json
